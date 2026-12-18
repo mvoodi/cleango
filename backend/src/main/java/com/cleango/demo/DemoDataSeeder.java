@@ -138,7 +138,8 @@ public class DemoDataSeeder implements ApplicationRunner {
     ServiceTypeResponse regular = services.get(0);
     ServiceTypeResponse general = services.get(1);
 
-    final long client = account("Айгуль Сыдыкова", CLIENT_PHONE, "client@cleango.local", Role.CLIENT);
+    final long client = account("Айгуль Сыдыкова", CLIENT_PHONE, "client@cleango.local",
+        Role.CLIENT);
     final long secondClient = account("Бакыт Осмонов", "+996700000002", "client2@cleango.local",
         Role.CLIENT);
     long cleaner = account("Нургуль Абдыкадырова", "+996700000003", "cleaner@cleango.local",
