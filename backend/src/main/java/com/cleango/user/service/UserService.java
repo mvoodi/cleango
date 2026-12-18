@@ -13,7 +13,10 @@ import com.cleango.user.dto.UserSummary;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -51,6 +54,13 @@ public class UserService {
   @Transactional(readOnly = true)
   public UserSummary getSummary(long userId) {
     return mapper.toSummary(find(userId));
+  }
+
+  /** Returns short views of several accounts at once, keyed by id. */
+  @Transactional(readOnly = true)
+  public Map<Long, UserSummary> getSummaries(Collection<Long> userIds) {
+    return users.findAllById(userIds).stream()
+        .collect(Collectors.toMap(User::getId, mapper::toSummary));
   }
 
   /** Finds an account by phone or e-mail, for example to invite it into a company. */

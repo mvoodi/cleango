@@ -9,6 +9,7 @@ import com.cleango.catalog.dto.QuoteResponse;
 import com.cleango.catalog.dto.QuoteResponse.ChosenOption;
 import com.cleango.catalog.dto.ServiceTypeResponse;
 import com.cleango.common.error.ApiException;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +62,17 @@ public class CatalogService {
     return new QuoteResponse(service.getId(), service.getName(), request.areaSquareMeters(),
         chosen, quote.basePrice(), quote.extraAreaPrice(), quote.optionsPrice(), quote.total(),
         quote.durationMinutes());
+  }
+
+  /** Fails unless every id belongs to a service clients can order. */
+  @Transactional(readOnly = true)
+  public void requireActiveServices(Collection<Long> serviceTypeIds) {
+    long found = serviceTypes.findAllById(serviceTypeIds).stream()
+        .filter(ServiceType::isActive)
+        .count();
+    if (found != serviceTypeIds.size()) {
+      throw ApiException.badRequest("catalog.serviceNotFound");
+    }
   }
 
   private ServiceType findActive(long serviceTypeId) {
