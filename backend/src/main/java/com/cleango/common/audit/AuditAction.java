@@ -1,0 +1,20 @@
+package com.cleango.common.audit;
+
+/** Actions of administrators and support operators that go into the journal. */
+public enum AuditAction {
+  CLEANER_APPROVED,
+  CLEANER_REJECTED,
+  COMPANY_APPROVED,
+  COMPANY_REJECTED,
+  COMPANY_BLOCKED,
+  COMPANY_UNBLOCKED,
+  USER_BLOCKED,
+  USER_UNBLOCKED,
+  OPERATOR_CREATED,
+  SERVICE_CREATED,
+  SERVICE_UPDATED,
+  OPTION_CREATED,
+  OPTION_UPDATED,
+  ORDER_FORCE_CANCELLED,
+  TICKET_ESCALATED
+}
