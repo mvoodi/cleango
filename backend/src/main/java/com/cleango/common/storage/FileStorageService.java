@@ -3,6 +3,7 @@ package com.cleango.common.storage;
 import com.cleango.common.error.ApiException;
 import com.cleango.common.security.AuthenticatedUser;
 import com.cleango.common.security.Role;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -45,19 +46,37 @@ public class FileStorageService {
     if (upload.isEmpty() || !category.accepts(upload.getContentType())) {
       throw ApiException.badRequest("file.unsupportedType");
     }
-    UUID id = UUID.randomUUID();
-    Path target = rootDirectory.resolve(category.name().toLowerCase()).resolve(id.toString());
     try (InputStream input = upload.getInputStream()) {
-      Files.createDirectories(target.getParent());
-      Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+      return save(ownerId, category, upload.getOriginalFilename(), upload.getContentType(),
+          upload.getSize(), input);
     } catch (IOException exception) {
       throw new UncheckedIOException("Could not store upload", exception);
     }
-    String originalName = upload.getOriginalFilename() == null
-        ? id.toString() : upload.getOriginalFilename();
-    return repository.save(new StoredFile(id, ownerId, category, originalName,
-        upload.getContentType(), upload.getSize(), rootDirectory.relativize(target).toString(),
-        clock.instant()));
+  }
+
+  /** Saves file bytes produced by the application itself, for example demo pictures. */
+  @Transactional
+  public StoredFile storeBytes(long ownerId, FileCategory category, String fileName,
+      String contentType, byte[] content) {
+    if (!category.accepts(contentType)) {
+      throw ApiException.badRequest("file.unsupportedType");
+    }
+    try (InputStream input = new ByteArrayInputStream(content)) {
+      return save(ownerId, category, fileName, contentType, content.length, input);
+    } catch (IOException exception) {
+      throw new UncheckedIOException("Could not store file", exception);
+    }
+  }
+
+  private StoredFile save(long ownerId, FileCategory category, String fileName,
+      String contentType, long size, InputStream input) throws IOException {
+    UUID id = UUID.randomUUID();
+    Path target = rootDirectory.resolve(category.name().toLowerCase()).resolve(id.toString());
+    Files.createDirectories(target.getParent());
+    Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+    String originalName = fileName == null ? id.toString() : fileName;
+    return repository.save(new StoredFile(id, ownerId, category, originalName, contentType,
+        size, rootDirectory.relativize(target).toString(), clock.instant()));
   }
 
   /** Returns a public file such as a cleaner's photo. */

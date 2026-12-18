@@ -7,7 +7,7 @@ CREATE TABLE ratings
     author_id  BIGINT      NOT NULL REFERENCES users (id),
     target_id  BIGINT      NOT NULL REFERENCES users (id),
     direction  VARCHAR(30) NOT NULL,
-    score      SMALLINT    NOT NULL CHECK (score BETWEEN 1 AND 5),
+    score      INTEGER     NOT NULL CHECK (score BETWEEN 1 AND 5),
     comment    TEXT,
     created_at TIMESTAMPTZ NOT NULL,
     UNIQUE (order_id, author_id)

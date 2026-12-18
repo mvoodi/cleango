@@ -82,19 +82,36 @@ public class SupportTicket extends BaseEntity {
   }
 
   /**
-   * Support opens a separate dialog with a user, or the system opens a ticket. The first
-   * message comes from support, so the ticket waits for the user.
+   * Support opens a separate dialog with a user. The first message comes from support, so the
+   * ticket waits for the user.
    */
   public static SupportTicket openBySupport(long userId, Long orderId, String subject,
-      Long operatorId, String text, Instant now) {
+      long operatorId, String text, Instant now) {
     SupportTicket ticket = new SupportTicket();
     ticket.authorId = userId;
     ticket.orderId = orderId;
     ticket.subject = subject;
     ticket.assigneeId = operatorId;
-    ticket.status = operatorId == null ? TicketStatus.NEW : TicketStatus.WAITING_USER;
+    ticket.status = TicketStatus.WAITING_USER;
     ticket.participantIds.add(userId);
     ticket.messages.add(new TicketMessage(ticket, operatorId, text, false, now));
+    ticket.updatedAt = now;
+    return ticket;
+  }
+
+  /**
+   * The system opens a task for support about a user, for example a blocked one with active
+   * orders. The note is internal and nobody is connected yet: the operator decides whom to
+   * involve.
+   */
+  public static SupportTicket openBySystem(long aboutUserId, Long orderId, String subject,
+      String note, Instant now) {
+    SupportTicket ticket = new SupportTicket();
+    ticket.authorId = aboutUserId;
+    ticket.orderId = orderId;
+    ticket.subject = subject;
+    ticket.status = TicketStatus.NEW;
+    ticket.messages.add(new TicketMessage(ticket, null, note, true, now));
     ticket.updatedAt = now;
     return ticket;
   }

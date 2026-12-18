@@ -129,12 +129,11 @@ public class SupportDeskService {
 
   /**
    * Opens a ticket on behalf of the system, for example for active orders of a blocked user,
-   * so that support takes care of them.
+   * so that support takes care of them. The note is internal.
    */
   @Transactional
-  public void openSystemTicket(long userId, Long orderId, String subject, String text) {
-    tickets.save(SupportTicket.openBySupport(userId, orderId, subject, null, text,
-        clock.instant()));
+  public void openSystemTicket(long userId, Long orderId, String subject, String note) {
+    tickets.save(SupportTicket.openBySystem(userId, orderId, subject, note, clock.instant()));
   }
 
   private void publishToParticipants(SupportTicket ticket, long operatorId) {
