@@ -56,6 +56,16 @@ class AuthFlowIT extends IntegrationTest {
   }
 
   @Test
+  void confirmedAccountGetsNoTokensWithoutCode() throws Exception {
+    TestUser user = newUser(Role.CLIENT);
+    postAs(null, "/api/auth/verify", Map.of("userId", user.id()))
+        .andExpect(jsonPath("$.tokens").doesNotExist());
+    postAs(null, "/api/auth/verify",
+        Map.of("userId", user.id(), "phoneCode", "000000", "emailCode", "000000"))
+        .andExpect(jsonPath("$.tokens").doesNotExist());
+  }
+
+  @Test
   void registrationValidatesConsentAndDuplicates() throws Exception {
     TestUser existing = newUser(Role.CLIENT);
     Map<String, Object> form = new HashMap<>(Map.of("fullName", "Бакыт",

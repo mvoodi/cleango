@@ -67,24 +67,33 @@ public class AuthService {
     }
   }
 
-  /** Checks the codes; once phone and e-mail are both confirmed the user is signed in. */
+  /**
+   * Checks the codes. The user is signed in by the request whose correct code completes the
+   * confirmation; a request without a code never gets tokens, because a user id is not a secret.
+   */
   public VerificationResponse verifyContacts(VerifyContactsRequest request) {
     rateLimiter.consume("otp-check:" + request.userId());
     long userId = request.userId();
     AccountState account = accounts.getState(userId);
+    boolean codeAccepted = false;
     if (!account.phoneVerified() && request.phoneCode() != null) {
       requireCode(userId, OtpPurpose.PHONE_VERIFICATION, request.phoneCode(),
           "auth.wrongPhoneCode");
       account = accounts.confirmPhone(userId);
+      codeAccepted = true;
     }
     if (!account.emailVerified() && request.emailCode() != null) {
       requireCode(userId, OtpPurpose.EMAIL_VERIFICATION, request.emailCode(),
           "auth.wrongEmailCode");
       account = accounts.confirmEmail(userId);
+      codeAccepted = true;
     }
-    boolean complete = account.phoneVerified() && account.emailVerified();
+    boolean signIn = codeAccepted && account.phoneVerified() && account.emailVerified();
+    if (signIn) {
+      ensureMaySignIn(account);
+    }
     return new VerificationResponse(account.phoneVerified(), account.emailVerified(),
-        complete ? issueTokens(userId) : null);
+        signIn ? issueTokens(userId) : null);
   }
 
   /** Signs in by phone or e-mail and password. */
