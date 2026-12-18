@@ -17,6 +17,7 @@ import com.cleango.order.domain.OrderRepository;
 import com.cleango.order.domain.OrderStatus;
 import com.cleango.order.domain.PerformerChoice;
 import com.cleango.order.dto.CreateOrderRequest;
+import com.cleango.order.dto.FeedItem;
 import com.cleango.order.dto.OrderParticipants;
 import com.cleango.order.dto.OrderSummary;
 import com.cleango.order.dto.OrderView;
@@ -25,6 +26,7 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
@@ -155,6 +157,14 @@ public class OrderService {
     Order order = find(orderId);
     return new OrderParticipants(order.getId(), order.getNumber(), order.getServiceName(),
         order.getStatus(), order.getClientId(), order.getCleanerId(), order.getCompletedAt());
+  }
+
+  /** Returns the feed card of an order if the order is in the open feed right now. */
+  @Transactional(readOnly = true)
+  public Optional<FeedItem> findOpenFeedItem(long orderId) {
+    return orders.findById(orderId)
+        .filter(Order::isInOpenFeed)
+        .map(assembler::toFeedItem);
   }
 
   /** Ids of unfinished orders where the user is the client or the cleaner. */
