@@ -40,7 +40,7 @@ MapStruct, springdoc-openapi; фронтенд React + TypeScript (Vite); Docker
       Checkstyle, JaCoCo ≥ 70% сервисного слоя.
 - [x] **12. Фронтенд.** Дизайн-система по п. 4.3.5 ТЗ, экраны всех ролей, real-time.
 - [x] **13. Запуск.** Dockerfile, `docker compose up`, демо-данные, README.
-- [ ] **14. GitHub.** Публикация в приватный репозиторий.
+- [x] **14. GitHub.** Публикация в приватный репозиторий.
 
 ## После предзащиты (второй этап)
 
