@@ -18,7 +18,7 @@ public class RecordingMailGateway extends MailGateway {
   private final List<Letter> sent = new CopyOnWriteArrayList<>();
 
   public RecordingMailGateway() {
-    super(null, false, "test@cleango.local");
+    super(null, false, "test@cleango.local", false);
   }
 
   @Override

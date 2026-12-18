@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Send } from 'lucide-react';
 import { authApi } from '@/api/auth';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
@@ -17,7 +18,7 @@ interface Pending {
   email?: string;
 }
 
-/** Step 1: the form. Step 2: two codes, from SMS and from the letter. */
+/** Step 1: the form. Step 2: the phone, in Telegram or by SMS code, and the code from the letter. */
 export function RegisterPage() {
   const [params] = useSearchParams();
   const resumeId = params.get('verify');
@@ -67,6 +68,9 @@ function FormStep({ onRegistered }: { onRegistered: (pending: Pending) => void }
   );
 }
 
+/** How often the page asks whether the phone was confirmed in the bot. */
+const POLL_MS = 2500;
+
 function VerifyStep({ pending }: { pending: Pending }) {
   const { acceptTokens } = useAuth();
   const navigate = useNavigate();
@@ -76,6 +80,34 @@ function VerifyStep({ pending }: { pending: Pending }) {
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
+  const start = useQuery({
+    queryKey: ['phone-verification', pending.userId],
+    queryFn: () => authApi.startPhoneVerification(pending.userId),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  const byTelegram = start.data?.method === 'TELEGRAM';
+  const token = start.data?.telegramToken;
+  const link = useQuery({
+    queryKey: ['telegram-link', token],
+    queryFn: () => authApi.telegramStatus(token!),
+    enabled: Boolean(token) && !done.phone,
+    refetchInterval: (query) => (query.state.data?.phoneVerified || query.state.data?.expired ? false : POLL_MS),
+  });
+
+  const phoneDone = done.phone || Boolean(start.data?.phoneVerified || link.data?.phoneVerified);
+  const emailDone = done.email || Boolean(start.data?.emailVerified);
+
+  // Only a request with a correct code signs in. If both contacts are confirmed without one,
+  // for example after the page was reloaded, the user enters with the password.
+  useEffect(() => {
+    if (phoneDone && emailDone && !busy) {
+      toast(ru.auth.verifiedSignIn);
+      navigate('/login', { replace: true });
+    }
+  }, [phoneDone, emailDone, busy, navigate, toast]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -83,14 +115,15 @@ function VerifyStep({ pending }: { pending: Pending }) {
     try {
       const result = await authApi.verify({
         userId: pending.userId,
-        phoneCode: !done.phone && codes.phone ? codes.phone : undefined,
-        emailCode: !done.email && codes.email ? codes.email : undefined,
+        phoneCode: !byTelegram && !phoneDone && codes.phone ? codes.phone : undefined,
+        emailCode: !emailDone && codes.email ? codes.email : undefined,
       });
-      setDone({ phone: result.phoneVerified, email: result.emailVerified });
       if (result.tokens) {
         acceptTokens(result.tokens);
         navigate('/app', { replace: true });
+        return;
       }
+      setDone({ phone: result.phoneVerified, email: result.emailVerified });
     } catch (problem) {
       setError(problem);
     } finally {
@@ -108,21 +141,49 @@ function VerifyStep({ pending }: { pending: Pending }) {
   }
 
   const lead = pending.phone
-    ? fill(ru.auth.verifyLead, { phone: pending.phone, email: pending.email ?? '' })
+    ? fill(byTelegram ? ru.auth.verifyTelegramLead : ru.auth.verifyLead, { phone: pending.phone, email: pending.email ?? '' })
     : ru.auth.notVerified;
 
   return (
     <AuthFrame title={ru.auth.verifyTitle} lead={lead}>
       <form className="form" onSubmit={submit}>
-        <CodeInput label={ru.auth.phoneCode} value={codes.phone} done={done.phone}
-          onChange={(phone) => setCodes({ ...codes, phone })} onResend={() => resend('PHONE')} />
-        <CodeInput label={ru.auth.emailCode} value={codes.email} done={done.email}
+        {byTelegram
+          ? <TelegramConfirm url={start.data?.telegramUrl} done={phoneDone} expired={Boolean(link.data?.expired)}
+              onNewLink={() => start.refetch()} />
+          : <CodeInput label={ru.auth.phoneCode} value={codes.phone} done={phoneDone}
+              onChange={(phone) => setCodes({ ...codes, phone })} onResend={() => resend('PHONE')} />}
+        {start.error ? <Note tone="error">{errorText(start.error)}{' '}
+          <button type="button" className="link-button" onClick={() => start.refetch()}>{ru.auth.telegramNewLink}</button></Note> : null}
+        <CodeInput label={ru.auth.emailCode} value={codes.email} done={emailDone}
           onChange={(email) => setCodes({ ...codes, email })} onResend={() => resend('EMAIL')} />
         {error ? <Note tone="error">{errorText(error)}</Note> : null}
-        <Button type="submit" variant="accent" loading={busy}>{ru.auth.confirm}</Button>
-        <p className="field__hint">{ru.auth.demoHint}</p>
+        <Button type="submit" variant="accent" loading={busy} disabled={byTelegram && !phoneDone}>{ru.auth.confirm}</Button>
+        {byTelegram
+          ? !phoneDone && <p className="field__hint">{ru.auth.phoneFirst}</p>
+          : start.data && <p className="field__hint">{ru.auth.demoHint}</p>}
       </form>
     </AuthFrame>
+  );
+}
+
+function TelegramConfirm({ url, done, expired, onNewLink }: {
+  url?: string; done: boolean; expired: boolean; onNewLink: () => void;
+}) {
+  if (done) {
+    return <Note tone="success"><span className="row"><CheckCircle2 size={18} /> {ru.auth.phone}: {ru.auth.confirmed}</span></Note>;
+  }
+  if (expired) {
+    return (
+      <Note>{ru.auth.telegramExpired}{' '}
+        <button type="button" className="link-button" onClick={onNewLink}>{ru.auth.telegramNewLink}</button></Note>
+    );
+  }
+  return (
+    <div className="telegram-confirm">
+      <p className="field__hint">{ru.auth.telegramHint}</p>
+      <a className="btn btn--primary btn--medium" href={url} target="_blank" rel="noreferrer"><Send size={18} /> {ru.auth.telegramOpen}</a>
+      <p className="field__hint" role="status">{ru.auth.telegramWaiting}</p>
+    </div>
   );
 }
 

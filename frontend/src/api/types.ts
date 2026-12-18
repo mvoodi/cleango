@@ -44,6 +44,19 @@ export interface VerificationResponse {
   tokens?: TokenResponse;
 }
 
+export interface PhoneVerification {
+  method: 'TELEGRAM' | 'SMS';
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  telegramUrl?: string;
+  telegramToken?: string;
+}
+
+export interface TelegramLinkStatus {
+  phoneVerified: boolean;
+  expired: boolean;
+}
+
 export interface Profile {
   id: number;
   fullName: string;

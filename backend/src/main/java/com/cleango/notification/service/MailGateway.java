@@ -18,22 +18,27 @@ import org.springframework.stereotype.Component;
 @Component
 public class MailGateway {
 
+  private static final String DEMO_DOMAIN = ".local";
+
   private final JavaMailSender mailSender;
   private final boolean enabled;
   private final String from;
+  private final boolean realMailbox;
 
   public MailGateway(
       JavaMailSender mailSender,
       @Value("${cleango.mail.enabled}") boolean enabled,
-      @Value("${cleango.mail.from}") String from) {
+      @Value("${cleango.mail.from}") String from,
+      @Value("${cleango.mail.real-mailbox}") boolean realMailbox) {
     this.mailSender = mailSender;
     this.enabled = enabled;
     this.from = from;
+    this.realMailbox = realMailbox;
   }
 
   /** Sends a plain-text letter. */
   public void send(String to, String subject, String text) {
-    if (!enabled) {
+    if (!enabled || (realMailbox && to.endsWith(DEMO_DOMAIN))) {
       log.info("[DEMO MAIL] to {}: {} | {}", to, subject, text);
       return;
     }

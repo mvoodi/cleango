@@ -27,6 +27,14 @@ spring:
     port: ${SMTP_PORT:1025}
     username: ${SMTP_USER:}
     password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_AUTH:false}
+      # A real mailbox password must never travel unencrypted.
+      mail.smtp.starttls.required: ${SMTP_AUTH:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   web:
     locale: ru
     locale-resolver: fixed
@@ -66,6 +74,12 @@ cleango:
   sms:
     # "log" writes SMS texts to the application log (demo mode required by the specification).
     provider: ${SMS_PROVIDER:log}
+  telegram:
+    # Token from @BotFather. Empty: phones are confirmed by codes from the SMS provider above.
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    api-url: https://api.telegram.org
+    link-ttl: 15m
+    poll-timeout: 25s
   rate-limit:
     max-attempts: 5
     window: 10m
@@ -75,6 +89,8 @@ cleango:
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@cleango.local}
+    # With a real mailbox, letters to demo accounts (@cleango.local) are only logged.
+    real-mailbox: ${SMTP_AUTH:false}
   orders:
     # The earliest an order can be placed for, counted from now.
     min-lead-time: 1h

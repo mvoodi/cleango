@@ -3,6 +3,7 @@ package com.cleango.auth.service;
 import com.cleango.auth.domain.OtpPurpose;
 import com.cleango.auth.dto.ForgotPasswordRequest;
 import com.cleango.auth.dto.LoginRequest;
+import com.cleango.auth.dto.PhoneVerificationResponse;
 import com.cleango.auth.dto.RegisterRequest;
 import com.cleango.auth.dto.RegistrationResponse;
 import com.cleango.auth.dto.ResendCodeRequest;
@@ -31,22 +32,24 @@ public class AuthService {
   private final AccountService accounts;
   private final OtpService otpService;
   private final VerificationCodeSender codeSender;
+  private final TelegramVerificationService telegram;
   private final JwtService jwtService;
   private final RateLimiter rateLimiter;
   private final Clock clock;
 
   public AuthService(AccountService accounts, OtpService otpService,
-      VerificationCodeSender codeSender, JwtService jwtService, RateLimiter rateLimiter,
-      Clock clock) {
+      VerificationCodeSender codeSender, TelegramVerificationService telegram,
+      JwtService jwtService, RateLimiter rateLimiter, Clock clock) {
     this.accounts = accounts;
     this.otpService = otpService;
     this.codeSender = codeSender;
+    this.telegram = telegram;
     this.jwtService = jwtService;
     this.rateLimiter = rateLimiter;
     this.clock = clock;
   }
 
-  /** Creates a client account and sends codes to its phone and e-mail. */
+  /** Creates a client account and starts the confirmation of its phone and e-mail. */
   public RegistrationResponse register(RegisterRequest request) {
     AccountState account = accounts.registerClient(new NewAccount(
         request.phone(), request.email(), request.password(), request.fullName()));
@@ -54,6 +57,20 @@ public class AuthService {
     sendEmailCode(account);
     return new RegistrationResponse(account.id(), account.phone(), account.email(),
         otpService.ttl().toMinutes());
+  }
+
+  /** Tells how to confirm the phone; with the Telegram bot switched on, creates a link to it. */
+  public PhoneVerificationResponse startPhoneVerification(long userId) {
+    rateLimiter.consume("phone-verification:" + userId);
+    AccountState account = accounts.getState(userId);
+    if (!telegram.enabled()) {
+      return new PhoneVerificationResponse(PhoneVerificationResponse.Method.SMS,
+          account.phoneVerified(), account.emailVerified(), null, null);
+    }
+    TelegramVerificationService.Link link = account.phoneVerified()
+        ? new TelegramVerificationService.Link(null, null) : telegram.createLink(userId);
+    return new PhoneVerificationResponse(PhoneVerificationResponse.Method.TELEGRAM,
+        account.phoneVerified(), account.emailVerified(), link.url(), link.token());
   }
 
   /** Sends a confirmation code again. */
@@ -160,6 +177,9 @@ public class AuthService {
   }
 
   private void sendPhoneCode(AccountState account) {
+    if (telegram.enabled()) {
+      return;
+    }
     String code = otpService.issue(account.id(), OtpPurpose.PHONE_VERIFICATION);
     codeSender.sendPhoneCode(account.phone(), code, otpService.ttl().toMinutes());
   }

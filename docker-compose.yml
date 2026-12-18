@@ -35,8 +35,14 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-cleango}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
       ALLOWED_ORIGINS: http://localhost:8081
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
+      # Without a mailbox in .env letters go to Mailpit, without a bot token codes go to the log.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-${SMTP_USER:-noreply@cleango.local}}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       MAIL_ENABLED: "true"
       SMS_PROVIDER: log
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cleango.local}

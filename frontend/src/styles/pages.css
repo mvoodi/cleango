@@ -138,6 +138,7 @@ a.person-card:hover { border-color: var(--pine-600); }
 .auth__sub { color: rgba(247, 245, 240, 0.7); }
 .code-field { display: grid; gap: 4px; }
 .code-field .link-button { justify-self: start; }
+.telegram-confirm { display: grid; gap: var(--space-1); justify-items: start; }
 .input--code { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.4em; }
 
 /* ---------- Forms ---------- */
