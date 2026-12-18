@@ -17,6 +17,7 @@ import com.cleango.order.domain.OrderRepository;
 import com.cleango.order.domain.OrderStatus;
 import com.cleango.order.domain.PerformerChoice;
 import com.cleango.order.dto.CreateOrderRequest;
+import com.cleango.order.dto.OrderParticipants;
 import com.cleango.order.dto.OrderSummary;
 import com.cleango.order.dto.OrderView;
 import java.time.Clock;
@@ -146,6 +147,14 @@ public class OrderService {
     events.publishEvent(OrderEventFactory.statusChanged(order, from, cleanerId, client.id(),
         order.getCancelReason()));
     return assembler.toView(order, client);
+  }
+
+  /** Returns the participants of an order. */
+  @Transactional(readOnly = true)
+  public OrderParticipants getParticipants(long orderId) {
+    Order order = find(orderId);
+    return new OrderParticipants(order.getId(), order.getNumber(), order.getServiceName(),
+        order.getStatus(), order.getClientId(), order.getCleanerId(), order.getCompletedAt());
   }
 
   /** Ids of unfinished orders where the user is the client or the cleaner. */
