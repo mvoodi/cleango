@@ -1,0 +1,50 @@
+/*
+ * Design tokens of cleanGo (ТЗ, п. 4.3.5). Pine green carries the brand, apricot is reserved
+ * for the single main action of a screen, milk is the background, graphite is the text.
+ * Spacing follows an 8px grid; corners are 12px; borders are thin and warm.
+ */
+:root {
+  --pine-900: #133a2f;
+  --pine-700: #1f5c4a;
+  --pine-600: #2a6e5a;
+  --pine-100: #e3eee9;
+  --pine-50: #f0f6f3;
+  --apricot-600: #e08c42;
+  --apricot-500: #f0a35e;
+  --apricot-100: #fcebdb;
+  --milk: #f7f5f0;
+  --paper: #ffffff;
+  --graphite: #1f2428;
+  --graphite-70: #4b5157;
+  --graphite-50: #7a8086;
+  --line: #e4e0d6;
+  --line-strong: #d3cdbf;
+
+  --status-new: #3b6ea8;
+  --status-new-bg: #e6eef7;
+  --status-progress: #9a6a12;
+  --status-progress-bg: #f8eedb;
+  --status-done: #2c7a4b;
+  --status-done-bg: #e2f1e7;
+  --status-cancel: #a33f3a;
+  --status-cancel-bg: #f6e3e1;
+
+  --font-display: 'Unbounded', 'Golos Text', sans-serif;
+  --font-body: 'Golos Text', system-ui, sans-serif;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  --radius: 12px;
+  --radius-small: 8px;
+  --shadow-card: 0 1px 0 rgba(31, 36, 40, 0.04);
+  --shadow-pop: 0 12px 32px rgba(19, 58, 47, 0.14);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 150ms;
+  --normal: 220ms;
+}
