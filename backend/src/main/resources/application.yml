@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: cleango
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cleango}
+    username: ${DB_USER:cleango}
+    password: ${DB_PASSWORD:cleango}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+  web:
+    locale: ru
+    locale-resolver: fixed
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 20MB
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+cleango:
+  security:
+    # Must be at least 32 bytes. Override with JWT_SECRET in every real environment.
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+  sms:
+    # "log" writes SMS texts to the application log (demo mode required by the specification).
+    provider: ${SMS_PROVIDER:log}
+  rate-limit:
+    max-attempts: 5
+    window: 10m
+  otp:
+    ttl: 10m
+    length: 6
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:noreply@cleango.local}
+  orders:
+    # Unclaimed orders are cancelled this long before the cleaning time.
+    auto-cancel-before: 30m
+    # A cleaner may leave for the address no earlier than this before the cleaning time.
+    departure-window: 3h
+    rating-window: 7d
+  storage:
+    upload-dir: ${UPLOAD_DIR:uploads}
+  admin:
+    email: ${ADMIN_EMAIL:admin@cleango.local}
+    phone: ${ADMIN_PHONE:+996700000000}
+    password: ${ADMIN_PASSWORD:admin12345}
+  demo-data: ${DEMO_DATA:true}
