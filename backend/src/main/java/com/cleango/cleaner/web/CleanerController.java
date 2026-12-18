@@ -5,6 +5,7 @@ import com.cleango.cleaner.dto.CleanerProfileResponse;
 import com.cleango.cleaner.dto.OnlineRequest;
 import com.cleango.cleaner.service.CleanerApplicationService;
 import com.cleango.common.security.AuthenticatedUser;
+import com.cleango.common.security.ClientOnly;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ public class CleanerController {
   }
 
   @PostMapping("/application")
-  @PreAuthorize("hasRole('CLIENT')")
+  @ClientOnly
   public CleanerProfileResponse apply(@AuthenticationPrincipal AuthenticatedUser user,
       @Valid @RequestBody CleanerApplicationRequest request) {
     return applicationService.submit(user.id(), request);

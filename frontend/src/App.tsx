@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { isCompany } from './auth/access';
 import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './layout/AppShell';
 import { PublicLayout } from './layout/PublicLayout';
-import { RequireAuth, RequireRole } from './layout/guards';
+import { RequireAuth, RequireOrdering, RequireRole } from './layout/guards';
 import { homeFor } from './layout/navigation';
 import { EmptyState, Loader } from './ui/Layout';
 import { ru } from './i18n/ru';
@@ -24,6 +25,7 @@ import { FeedPage } from './pages/cleaner/FeedPage';
 import { ActiveWorkPage } from './pages/cleaner/ActiveWorkPage';
 import { WorkHistoryPage } from './pages/cleaner/WorkHistoryPage';
 import { CompanyApplyPage } from './pages/company/CompanyApplyPage';
+import { CompanyProfilePage } from './pages/company/CompanyProfilePage';
 import { CompanyOrdersPage } from './pages/company/CompanyOrdersPage';
 import { CompanyStaffPage } from './pages/company/CompanyStaffPage';
 import { DeskPage, DeskTicketPage } from './pages/support/DeskPages';
@@ -38,6 +40,21 @@ function HomeRedirect() {
   const { profile } = useAuth();
   if (!profile) return <Loader />;
   return <Navigate to={homeFor(profile.roles)} replace />;
+}
+
+/** Companies have their own profile; everyone else shares one page. */
+function ProfileRoute() {
+  const { profile } = useAuth();
+  if (!profile) return <Loader />;
+  return isCompany(profile.roles) ? <CompanyProfilePage /> : <ProfilePage />;
+}
+
+/** After approval the application form is replaced by the company profile. */
+function CompanyApplyRoute() {
+  const { profile } = useAuth();
+  if (!profile) return <Loader />;
+  if (isCompany(profile.roles)) return <Navigate to="/app/profile" replace />;
+  return <RequireOrdering><CompanyApplyPage /></RequireOrdering>;
 }
 
 export function App() {
@@ -57,19 +74,19 @@ export function App() {
 
       <Route path="app" element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<HomeRedirect />} />
-        <Route path="orders" element={<OrdersPage />} />
-        <Route path="orders/new" element={<NewOrderPage />} />
+        <Route path="orders" element={<RequireOrdering><OrdersPage /></RequireOrdering>} />
+        <Route path="orders/new" element={<RequireOrdering><NewOrderPage /></RequireOrdering>} />
         <Route path="orders/:id" element={<OrderPage />} />
-        <Route path="addresses" element={<AddressesPage />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route path="addresses" element={<RequireOrdering><AddressesPage /></RequireOrdering>} />
+        <Route path="profile" element={<ProfileRoute />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="support" element={<SupportPage />} />
         <Route path="support/:id" element={<TicketPage />} />
-        <Route path="become-cleaner" element={<BecomeCleanerPage />} />
+        <Route path="become-cleaner" element={<RequireOrdering><BecomeCleanerPage /></RequireOrdering>} />
         <Route path="work" element={<RequireRole roles={['CLEANER']}><FeedPage /></RequireRole>} />
         <Route path="work/active" element={<RequireRole roles={['CLEANER']}><ActiveWorkPage /></RequireRole>} />
         <Route path="work/history" element={<RequireRole roles={['CLEANER']}><WorkHistoryPage /></RequireRole>} />
-        <Route path="company/apply" element={<CompanyApplyPage />} />
+        <Route path="company/apply" element={<CompanyApplyRoute />} />
         <Route path="company" element={<RequireRole roles={['COMPANY_ADMIN']}><CompanyOrdersPage /></RequireRole>} />
         <Route path="company/staff" element={<RequireRole roles={['COMPANY_ADMIN']}><CompanyStaffPage /></RequireRole>} />
         <Route path="desk" element={<RequireRole roles={['SUPPORT', 'ADMIN']}><DeskPage /></RequireRole>} />

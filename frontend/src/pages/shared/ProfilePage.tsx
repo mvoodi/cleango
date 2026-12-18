@@ -1,30 +1,18 @@
-import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi } from '@/api/account';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
-import { TextField } from '@/ui/Field';
 import { Card, KeyValue, PageHeader } from '@/ui/Layout';
 import { Rating } from '@/ui/Stars';
 import { Tag } from '@/ui/Status';
-import { useToast } from '@/ui/Toast';
 import { formatDate } from '@/lib/format';
 import { ru } from '@/i18n/ru';
+import { RenameForm } from './RenameForm';
 
 export function ProfilePage() {
   const { profile, reloadProfile } = useAuth();
-  const toast = useToast();
   const queryClient = useQueryClient();
-  const [name, setName] = useState(profile?.fullName ?? '');
-  useEffect(() => {
-    setName(profile?.fullName ?? '');
-  }, [profile?.fullName]);
-
   const invitations = useQuery({ queryKey: ['invitations'], queryFn: profileApi.invitations });
-  const rename = useMutation({
-    mutationFn: () => profileApi.rename(name.trim()),
-    onSuccess: () => { reloadProfile(); toast(ru.common.save); },
-  });
   const respond = useMutation({
     mutationFn: ({ id, accept }: { id: number; accept: boolean }) =>
       accept ? profileApi.acceptInvitation(id) : profileApi.declineInvitation(id),
@@ -41,10 +29,7 @@ export function ProfilePage() {
       <div className="grid-2">
         <div className="stack">
           <Card>
-            <form className="form" onSubmit={(event) => { event.preventDefault(); rename.mutate(); }}>
-              <TextField label={ru.auth.fullName} value={name} onChange={(event) => setName(event.target.value)} required />
-              <div><Button type="submit" loading={rename.isPending} disabled={name.trim() === profile.fullName}>{ru.common.save}</Button></div>
-            </form>
+            <RenameForm />
           </Card>
           <Card>
             <KeyValue items={[

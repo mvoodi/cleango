@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { catalogApi } from '@/api/catalog';
 import type { ServiceType } from '@/api/types';
+import { canOrder } from '@/auth/access';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
 import { Checkbox, SelectField, TextField } from '@/ui/Field';
@@ -12,7 +13,8 @@ import { ru } from '@/i18n/ru';
 /** The price is always calculated by the server, the same way as for a real order. */
 export function QuoteCalculator({ services, initialServiceId }: { services: ServiceType[]; initialServiceId?: number }) {
   const navigate = useNavigate();
-  const { signedIn } = useAuth();
+  const { signedIn, profile } = useAuth();
+  const mayOrder = !profile || canOrder(profile.roles);
   const [serviceId, setServiceId] = useState(initialServiceId ?? services[0].id);
   const [area, setArea] = useState(50);
   const [optionIds, setOptionIds] = useState<number[]>([]);
@@ -71,7 +73,7 @@ export function QuoteCalculator({ services, initialServiceId }: { services: Serv
           <strong className="mono">{quote.data ? formatMoney(quote.data.total) : '—'}</strong>
           {quote.data && <span className="muted">{formatDuration(quote.data.durationMinutes)}</span>}
         </div>
-        <Button variant="accent" onClick={order} disabled={!validArea}>{ru.nav.newOrder}</Button>
+        {mayOrder && <Button variant="accent" onClick={order} disabled={!validArea}>{ru.nav.newOrder}</Button>}
       </div>
     </div>
   );

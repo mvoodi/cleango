@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Building2, Sparkles } from 'lucide-react';
+import { canBecomeCleaner, canOrder, canRegisterCompany } from '@/auth/access';
 import { useAuth } from '@/auth/AuthProvider';
 import { ButtonLink } from '@/ui/Button';
 import { Glint } from '@/ui/Glint';
@@ -10,7 +11,8 @@ import { QuoteCalculator } from './QuoteCalculator';
 
 export function LandingPage() {
   const services = useServices();
-  const { signedIn } = useAuth();
+  const { signedIn, profile } = useAuth();
+  const allowed = (rule: typeof canOrder) => !profile || rule(profile.roles);
   const t = ru.landing;
 
   return (
@@ -24,9 +26,9 @@ export function LandingPage() {
           </h1>
           <p className="hero__lead">{t.lead}</p>
           <div className="row">
-            <ButtonLink to={signedIn ? '/app/orders/new' : '/register'} variant="accent" icon={<ArrowRight size={18} />}>
+            {allowed(canOrder) && <ButtonLink to={signedIn ? '/app/orders/new' : '/register'} variant="accent" icon={<ArrowRight size={18} />}>
               {t.cta}
-            </ButtonLink>
+            </ButtonLink>}
             <ButtonLink to="/services" variant="secondary">{t.secondary}</ButtonLink>
           </div>
           <dl className="hero__facts">
@@ -77,21 +79,21 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="container">
+      {allowed(canRegisterCompany) && <section className="container">
         <h2 className="band__title">{t.joinTitle}</h2>
         <div className="join">
-          <Link to={signedIn ? '/app/become-cleaner' : '/register'} className="join__card">
+          {allowed(canBecomeCleaner) && <Link to={signedIn ? '/app/become-cleaner' : '/register'} className="join__card">
             <Sparkles size={22} aria-hidden />
             <h3>{t.joinCleaner}</h3>
             <p>{t.joinCleanerText}</p>
-          </Link>
-          <Link to={signedIn ? '/app/company/apply' : '/register'} className="join__card join__card--dark">
+          </Link>}
+          {allowed(canRegisterCompany) && <Link to={signedIn ? '/app/company/apply' : '/register'} className="join__card join__card--dark">
             <Building2 size={22} aria-hidden />
             <h3>{t.joinCompany}</h3>
             <p>{t.joinCompanyText}</p>
-          </Link>
+          </Link>}
         </div>
-      </section>
+      </section>}
     </>
   );
 }

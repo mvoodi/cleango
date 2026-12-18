@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Role } from '@/api/types';
+import { canBecomeCleaner, canOrder, canRegisterCompany, isCompany } from '@/auth/access';
 import { ru } from '@/i18n/ru';
 
 export interface NavItem {
@@ -15,15 +16,17 @@ export interface NavItem {
 
 export interface NavSection {
   title: string;
-  roles: Role[];
+  visible: (roles: Role[]) => boolean;
   items: NavItem[];
 }
 
-/** The side menu: one section per role the user has. */
+const has = (...allowed: Role[]) => (roles: Role[]) => allowed.some((role) => roles.includes(role));
+
+/** The side menu: one section per kind of work the user does. */
 export const NAVIGATION: NavSection[] = [
   {
     title: ru.nav.sectionClient,
-    roles: ['CLIENT'],
+    visible: canOrder,
     items: [
       { to: '/app/orders/new', label: ru.nav.newOrder, icon: Plus },
       { to: '/app/orders', label: ru.nav.myOrders, icon: ClipboardList, end: true },
@@ -33,7 +36,7 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: ru.nav.sectionCleaner,
-    roles: ['CLEANER'],
+    visible: has('CLEANER'),
     items: [
       { to: '/app/work', label: ru.nav.work, icon: Radio, end: true },
       { to: '/app/work/active', label: ru.nav.myWork, icon: Sparkles },
@@ -42,15 +45,16 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: ru.nav.sectionCompany,
-    roles: ['COMPANY_ADMIN'],
+    visible: isCompany,
     items: [
       { to: '/app/company', label: ru.nav.company, icon: Briefcase, end: true },
       { to: '/app/company/staff', label: ru.nav.staff, icon: Users },
+      { to: '/app/support', label: ru.nav.support, icon: LifeBuoy },
     ],
   },
   {
     title: ru.nav.sectionSupport,
-    roles: ['SUPPORT', 'ADMIN'],
+    visible: has('SUPPORT', 'ADMIN'),
     items: [
       { to: '/app/desk', label: ru.nav.desk, icon: Inbox, end: true },
       { to: '/app/desk/orders', label: ru.nav.orderSearch, icon: FileSearch },
@@ -58,7 +62,7 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: ru.nav.sectionAdmin,
-    roles: ['ADMIN'],
+    visible: has('ADMIN'),
     items: [
       { to: '/app/admin', label: ru.nav.dashboard, icon: BarChart3, end: true },
       { to: '/app/admin/moderation', label: ru.nav.moderation, icon: BookOpenCheck },
@@ -75,9 +79,9 @@ export const ACCOUNT_ITEMS: NavItem[] = [
   { to: '/app/profile', label: ru.nav.profile, icon: UserCircle },
 ];
 
-export const JOIN_ITEMS: { to: string; label: string; icon: LucideIcon; hideFor: Role[] }[] = [
-  { to: '/app/become-cleaner', label: ru.nav.becomeCleaner, icon: Sparkles, hideFor: ['CLEANER', 'SUPPORT', 'ADMIN'] },
-  { to: '/app/company/apply', label: ru.nav.registerCompany, icon: Building2, hideFor: ['COMPANY_ADMIN', 'SUPPORT', 'ADMIN'] },
+export const JOIN_ITEMS: { to: string; label: string; icon: LucideIcon; visible: (roles: Role[]) => boolean }[] = [
+  { to: '/app/become-cleaner', label: ru.nav.becomeCleaner, icon: Sparkles, visible: canBecomeCleaner },
+  { to: '/app/company/apply', label: ru.nav.registerCompany, icon: Building2, visible: canRegisterCompany },
 ];
 
 /** Where a user lands after signing in. */

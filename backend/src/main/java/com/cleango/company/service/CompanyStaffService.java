@@ -2,6 +2,7 @@ package com.cleango.company.service;
 
 import com.cleango.cleaner.dto.StaffMember;
 import com.cleango.cleaner.service.CleanerService;
+import com.cleango.common.domain.VerificationStatus;
 import com.cleango.common.error.ApiException;
 import com.cleango.company.domain.Company;
 import com.cleango.company.domain.CompanyInvitation;
@@ -52,6 +53,11 @@ public class CompanyStaffService {
         .orElseThrow(() -> ApiException.notFound("company.inviteeNotFound"));
     if (user.id() == adminUserId) {
       throw ApiException.badRequest("company.cannotInviteSelf");
+    }
+    if (companies.findByOwnerId(user.id())
+        .filter(company -> company.getVerificationStatus() == VerificationStatus.APPROVED)
+        .isPresent()) {
+      throw ApiException.conflict("company.inviteeIsCompany");
     }
     boolean alreadyInCompany = cleanerService.findWorkInfo(user.id())
         .map(info -> info.companyId() != null)

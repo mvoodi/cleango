@@ -8,6 +8,7 @@ import com.cleango.common.text.PhoneNumbers;
 import com.cleango.company.domain.Company;
 import com.cleango.company.domain.CompanyRepository;
 import com.cleango.company.dto.CompanyApplicationRequest;
+import com.cleango.company.dto.CompanyContactsRequest;
 import com.cleango.company.dto.CompanyResponse;
 import com.cleango.user.service.UserService;
 import java.time.Clock;
@@ -65,11 +66,27 @@ public class CompanyApplicationService {
         .map(company -> mapper.toResponse(company, userService.getSummary(userId)));
   }
 
-  private Company.Details toDetails(CompanyApplicationRequest request) {
-    String phone = PhoneNumbers.normalize(request.contactPhone());
+  /** Updates the contacts of an approved company. Legal and bank details cannot be changed. */
+  @Transactional
+  public CompanyResponse updateContacts(long userId, CompanyContactsRequest request) {
+    Company company = companies.findByOwnerId(userId)
+        .filter(found -> found.getVerificationStatus() == VerificationStatus.APPROVED)
+        .orElseThrow(() -> ApiException.notFound("company.notFound"));
+    company.changeContacts(request.contactPerson().trim(), toPhone(request.contactPhone()),
+        request.serviceArea().trim());
+    return mapper.toResponse(company, userService.getSummary(userId));
+  }
+
+  private String toPhone(String value) {
+    String phone = PhoneNumbers.normalize(value);
     if (!PhoneNumbers.isValid(phone)) {
       throw ApiException.badRequest("user.invalidPhone");
     }
+    return phone;
+  }
+
+  private Company.Details toDetails(CompanyApplicationRequest request) {
+    String phone = toPhone(request.contactPhone());
     return new Company.Details(request.legalForm(), request.name().trim(), request.inn(),
         request.okpo(), request.registrationNumber().trim(), request.legalAddress().trim(),
         request.directorName().trim(), request.contactPerson().trim(), phone,

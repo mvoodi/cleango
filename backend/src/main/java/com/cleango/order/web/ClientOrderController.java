@@ -1,6 +1,7 @@
 package com.cleango.order.web;
 
 import com.cleango.common.security.AuthenticatedUser;
+import com.cleango.common.security.ClientOnly;
 import com.cleango.common.web.PageResponse;
 import com.cleango.common.web.ReasonRequest;
 import com.cleango.order.domain.OrderStatus;
@@ -38,7 +39,7 @@ public class ClientOrderController {
   }
 
   @PostMapping
-  @PreAuthorize("hasRole('CLIENT')")
+  @ClientOnly
   @ResponseStatus(HttpStatus.CREATED)
   public OrderView create(@AuthenticationPrincipal AuthenticatedUser user,
       @Valid @RequestBody CreateOrderRequest request) {
@@ -71,7 +72,7 @@ public class ClientOrderController {
   }
 
   @PostMapping("/{id}/repeat")
-  @PreAuthorize("hasRole('CLIENT')")
+  @ClientOnly
   @ResponseStatus(HttpStatus.CREATED)
   public OrderView repeat(@AuthenticationPrincipal AuthenticatedUser user,
       @PathVariable long id, @Valid @RequestBody RepeatOrderRequest request) {

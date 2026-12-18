@@ -42,14 +42,14 @@ export function AppShell() {
       <aside className="shell__side">
         <div className="shell__brand"><Logo to="/" /></div>
         <nav className="menu" aria-label="Разделы">
-          {NAVIGATION.filter((section) => section.roles.some((role) => roles.includes(role))).map((section) => (
+          {NAVIGATION.filter((section) => section.visible(roles)).map((section) => (
             <div key={section.title} className="menu__section">
               <p className="menu__title">{section.title}</p>
               {section.items.map((item) => <MenuLink key={item.to} item={item} />)}
             </div>
           ))}
           <div className="menu__section">
-            {JOIN_ITEMS.filter((item) => !item.hideFor.some((role) => roles.includes(role))).map((item) => (
+            {JOIN_ITEMS.filter((item) => item.visible(roles)).map((item) => (
               <MenuLink key={item.to} item={{ to: item.to, label: item.label, icon: item.icon }} />
             ))}
             {ACCOUNT_ITEMS.map((item) => (

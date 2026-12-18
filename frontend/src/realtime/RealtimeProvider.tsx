@@ -53,6 +53,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         const push = JSON.parse(message.body) as NotificationPush;
         queryClient.setQueryData(['notifications', 'unread'], { count: push.unreadCount });
         queryClient.invalidateQueries({ queryKey: ['notifications', 'list'] });
+        if (push.notification.type === 'APPLICATION') {
+          // An approved application adds a role, so the menu must change at once.
+          queryClient.invalidateQueries({ queryKey: ['me'] });
+        }
         toast(push.notification.title, 'info');
       });
       client.subscribe('/user/queue/orders', (message: IMessage) => {

@@ -8,6 +8,7 @@ import com.cleango.common.security.Role;
 import com.cleango.testing.IntegrationTest;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -85,6 +86,38 @@ class CompanyIT extends IntegrationTest {
     Map<String, Object> broken = companyForm(owner);
     broken.put("inn", "123");
     postAs(owner, "/api/company/application", broken).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void companyAccountIsNotClientAndChangesOnlyContacts() throws Exception {
+    TestUser admin = newUser(Role.ADMIN);
+    TestUser owner = newUser(Role.CLIENT);
+    TestUser otherOwner = newUser(Role.CLIENT);
+    long orderId = createOrder(owner, orderForm(hoursFromNow(20), "ANY", null, null));
+    for (TestUser user : List.of(owner, otherOwner)) {
+      long companyId = read(postAs(user, "/api/company/application", companyForm(user)))
+          .get("id").asLong();
+      postAs(admin, "/api/admin/applications/companies/{id}/approve", null, companyId)
+          .andExpect(status().isOk());
+    }
+
+    postAs(owner, "/api/orders", orderForm(hoursFromNow(30), "ANY", null, null))
+        .andExpect(status().isForbidden());
+    postAs(owner, "/api/cleaner/application", cleanerApplication(owner,
+        LocalDate.of(1990, 1, 2), "10201199000001"))
+        .andExpect(status().isForbidden());
+    postAs(owner, "/api/orders/{id}/cancel", Map.of("reason", "Не нужно"), orderId)
+        .andExpect(jsonPath("$.status").value("CANCELLED"));
+    postAs(owner, "/api/company/invitations", Map.of("login", otherOwner.phone()))
+        .andExpect(status().isConflict());
+
+    putAs(owner, "/api/company/contacts", Map.of("contactPerson", "Анна",
+        "contactPhone", "+996 700 12-34-56", "serviceArea", "Бишкек и Кант", "inn", "99999999999999"))
+        .andExpect(jsonPath("$.contactPerson").value("Анна"))
+        .andExpect(jsonPath("$.contactPhone").value("+996700123456"))
+        .andExpect(jsonPath("$.inn").value("01203201910045"));
+    putAs(admin, "/api/company/contacts", Map.of("contactPerson", "А", "contactPhone",
+        "+996700123456", "serviceArea", "Б")).andExpect(status().isForbidden());
   }
 
   @Test

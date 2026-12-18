@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
+import { canOrder } from '@/auth/access';
 import type { Role } from '@/api/types';
 import { EmptyState, Loader } from '@/ui/Layout';
 import { ru } from '@/i18n/ru';
@@ -23,4 +24,13 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
     return <EmptyState text={ru.forbidden} />;
   }
   return children;
+}
+
+/** Pages of the "Клиент" section: closed to companies and staff. */
+export function RequireOrdering({ children }: { children: ReactNode }) {
+  const { profile } = useAuth();
+  if (profile === undefined) {
+    return <Loader />;
+  }
+  return profile && canOrder(profile.roles) ? children : <EmptyState text={ru.forbidden} />;
 }

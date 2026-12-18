@@ -141,6 +141,13 @@ public class Company extends BaseEntity {
     submittedAt = now;
   }
 
+  /** Changes the contacts; the legal data stays as the administrator checked it. */
+  public void changeContacts(String person, String phone, String area) {
+    contactPerson = person;
+    contactPhone = phone;
+    serviceArea = area;
+  }
+
   public void approve(long adminId, Instant now) {
     verificationStatus = VerificationStatus.APPROVED;
     rejectReason = null;

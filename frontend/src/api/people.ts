@@ -43,6 +43,13 @@ export interface CompanyApplicationForm {
   licenseFileId: string;
 }
 
+/** The company data that may be changed after approval. */
+export interface CompanyContactsForm {
+  contactPerson: string;
+  contactPhone: string;
+  serviceArea: string;
+}
+
 export const cleanerApi = {
   profile: () => http.get<CleanerProfile>('/api/cleaner/profile'),
   apply: (form: CleanerApplicationForm) => http.post<CleanerProfile>('/api/cleaner/application', form),
@@ -54,6 +61,7 @@ export const cleanerApi = {
 export const companyApi = {
   own: () => http.get<Company>('/api/company'),
   apply: (form: CompanyApplicationForm) => http.post<Company>('/api/company/application', form),
+  updateContacts: (form: CompanyContactsForm) => http.put<Company>('/api/company/contacts', form),
   staff: () => http.get<StaffMember[]>('/api/company/staff'),
   removeStaff: (cleanerId: number) => http.delete<void>(`/api/company/staff/${cleanerId}`),
   invitations: () => http.get<Invitation[]>('/api/company/invitations'),

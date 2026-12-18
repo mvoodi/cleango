@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Building2, MapPin } from 'lucide-react';
 import { cleanerApi, companyApi } from '@/api/people';
 import { reviewsApi } from '@/api/orders';
+import { canOrder } from '@/auth/access';
+import { useAuth } from '@/auth/AuthProvider';
 import { EmptyState, ErrorNote, Loader, PageHeader } from '@/ui/Layout';
 import { FileImage } from '@/ui/Files';
 import { Rating } from '@/ui/Stars';
@@ -10,6 +12,12 @@ import { Tag } from '@/ui/Status';
 import { formatDate, formatRating } from '@/lib/format';
 import { fill, ru } from '@/i18n/ru';
 import { serviceName, useServices } from '../shared/hooks';
+
+/** Guests see the order links too: they lead to the sign-in page. */
+function useMayOrder(): boolean {
+  const { profile } = useAuth();
+  return !profile || canOrder(profile.roles);
+}
 
 export function CleanersPage() {
   const cleaners = useQuery({ queryKey: ['cleaners', 'public'], queryFn: () => cleanerApi.publicList() });
@@ -39,6 +47,7 @@ export function CleanersPage() {
 }
 
 export function CleanerPublicPage() {
+  const mayOrder = useMayOrder();
   const id = Number(useParams().id);
   const cleaner = useQuery({ queryKey: ['cleaners', 'public', id], queryFn: () => cleanerApi.publicProfile(id) });
   const reviews = useQuery({ queryKey: ['cleaners', 'reviews', id], queryFn: () => reviewsApi.ofCleaner(id) });
@@ -63,11 +72,11 @@ export function CleanerPublicPage() {
           <div className="row">
             {person.serviceTypeIds.map((serviceId) => <Tag key={serviceId}>{serviceName(services.data, serviceId)}</Tag>)}
           </div>
-          <div>
+          {mayOrder && <div>
             <Link className="btn btn--accent btn--medium" to={`/app/orders/new?cleaner=${person.id}`}>
               Заказать уборку у {person.fullName.split(' ')[0]}
             </Link>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -90,6 +99,7 @@ export function CleanerPublicPage() {
 }
 
 export function CompaniesPage() {
+  const mayOrder = useMayOrder();
   const companies = useQuery({ queryKey: ['companies', 'public'], queryFn: companyApi.publicList });
   return (
     <div className="container">
@@ -107,7 +117,7 @@ export function CompaniesPage() {
                 <Rating value={company.rating} />
                 <span className="muted">· {company.cleanersCount} {ru.company.cleaners} · рейтинг {formatRating(company.rating)}</span>
               </p>
-              <Link to={`/app/orders/new?company=${company.id}`}>Заказать у компании</Link>
+              {mayOrder && <Link to={`/app/orders/new?company=${company.id}`}>Заказать у компании</Link>}
             </div>
           </article>
         ))}

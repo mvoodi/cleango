@@ -3,6 +3,7 @@ package com.cleango.company.web;
 import com.cleango.cleaner.dto.StaffMember;
 import com.cleango.common.security.AuthenticatedUser;
 import com.cleango.company.dto.CompanyApplicationRequest;
+import com.cleango.company.dto.CompanyContactsRequest;
 import com.cleango.company.dto.CompanyResponse;
 import com.cleango.company.dto.InvitationRequest;
 import com.cleango.company.dto.InvitationResponse;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,6 +51,13 @@ public class CompanyController {
   public CompanyResponse apply(@AuthenticationPrincipal AuthenticatedUser user,
       @Valid @RequestBody CompanyApplicationRequest request) {
     return applicationService.submit(user.id(), request);
+  }
+
+  @PutMapping("/contacts")
+  @PreAuthorize("hasRole('COMPANY_ADMIN')")
+  public CompanyResponse updateContacts(@AuthenticationPrincipal AuthenticatedUser user,
+      @Valid @RequestBody CompanyContactsRequest request) {
+    return applicationService.updateContacts(user.id(), request);
   }
 
   @GetMapping("/staff")
