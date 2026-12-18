@@ -37,10 +37,16 @@ public class CompanyService {
    */
   @Transactional(readOnly = true)
   public long requireOperationalCompanyOf(long adminUserId) {
+    return findOperationalCompanyOf(adminUserId)
+        .orElseThrow(() -> ApiException.forbidden("company.notOperational"));
+  }
+
+  /** Returns the id of the user's company if it is approved and not blocked. */
+  @Transactional(readOnly = true)
+  public Optional<Long> findOperationalCompanyOf(long adminUserId) {
     return companies.findByOwnerId(adminUserId)
         .filter(Company::isOperational)
-        .map(Company::getId)
-        .orElseThrow(() -> ApiException.forbidden("company.notOperational"));
+        .map(Company::getId);
   }
 
   /** Returns basic data of a company. */

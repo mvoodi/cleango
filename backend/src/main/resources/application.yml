@@ -76,6 +76,10 @@ cleango:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@cleango.local}
   orders:
+    # The earliest an order can be placed for, counted from now.
+    min-lead-time: 1h
+    # The latest an order can be placed for.
+    max-advance: 30d
     # Unclaimed orders are cancelled this long before the cleaning time.
     auto-cancel-before: 30m
     # A cleaner may leave for the address no earlier than this before the cleaning time.
