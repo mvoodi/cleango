@@ -1,0 +1,59 @@
+# Runs the whole platform locally: docker compose up --build
+# Then open http://localhost:8081 (the app) and http://localhost:8025 (letters caught by Mailpit).
+name: cleango
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cleango
+      POSTGRES_USER: ${DB_USER:-cleango}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cleango}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d cleango"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/cleango
+      DB_USER: ${DB_USER:-cleango}
+      DB_PASSWORD: ${DB_PASSWORD:-cleango}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      ALLOWED_ORIGINS: http://localhost:8081
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_ENABLED: "true"
+      SMS_PROVIDER: log
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cleango.local}
+      ADMIN_PHONE: ${ADMIN_PHONE:-+996700000000}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env (see .env.example)}
+      DEMO_DATA: ${DEMO_DATA:-true}
+    volumes:
+      - uploads:/data/uploads
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+
+volumes:
+  db-data:
+  uploads:
